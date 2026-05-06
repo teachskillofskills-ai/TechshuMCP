@@ -1,0 +1,9 @@
+.vercel
+node_modules
+.env
+.env.*
+!.env.example
+token.json
+SyncMaster.json
+*.local
+*.log

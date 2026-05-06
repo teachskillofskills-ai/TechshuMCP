@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Project Monarch Library</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #eef1f4;
+        --panel: #ffffff;
+        --sidebar: #1b3139;
+        --text: #101828;
+        --muted: #60707b;
+        --line: #d9e0e6;
+        --soft: #f7f9fa;
+        --accent: #ff3621;
+        --accent-dark: #d02a19;
+        --ok: #147348;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      a,
+      button,
+      input {
+        font: inherit;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        background: var(--sidebar);
+        color: #ffffff;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        justify-items: center;
+        gap: 16px;
+        padding: 16px 10px;
+      }
+
+      .mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        background:
+          linear-gradient(135deg, transparent 0 26%, var(--accent) 26% 74%, transparent 74%),
+          linear-gradient(45deg, transparent 0 26%, var(--accent) 26% 74%, transparent 74%);
+      }
+
+      .side-link {
+        width: 42px;
+        height: 42px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+      }
+
+      .side-link.active {
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .main {
+        min-width: 0;
+        padding: 20px;
+      }
+
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 18px;
+        margin-bottom: 14px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(30px, 5vw, 54px);
+        line-height: 0.96;
+        letter-spacing: 0;
+      }
+
+      .subtitle {
+        margin: 8px 0 0;
+        max-width: 720px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .button {
+        min-height: 38px;
+        padding: 0 13px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        color: var(--text);
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .button.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      .button:hover {
+        border-color: #bcc8d1;
+      }
+
+      .button.primary:hover {
+        background: var(--accent-dark);
+      }
+
+      .toolbar,
+      .statbar,
+      .browser {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      .toolbar {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 12px;
+        margin-bottom: 10px;
+      }
+
+      .search {
+        width: 100%;
+        min-height: 40px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0 12px;
+        background: var(--soft);
+        color: var(--text);
+      }
+
+      .sync {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--ok);
+      }
+
+      .statbar {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1px;
+        overflow: hidden;
+        margin-bottom: 10px;
+      }
+
+      .stat {
+        min-height: 64px;
+        padding: 12px 14px;
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+      }
+
+      .stat:last-child {
+        border-right: 0;
+      }
+
+      .stat strong {
+        display: block;
+        font-size: 22px;
+        line-height: 1;
+      }
+
+      .stat span {
+        display: block;
+        margin-top: 7px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .browser {
+        overflow: hidden;
+      }
+
+      .browser-head {
+        display: grid;
+        grid-template-columns: 1.1fr 120px 150px 110px;
+        gap: 12px;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .rows {
+        max-height: calc(100vh - 320px);
+        overflow: auto;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1.1fr 120px 150px 110px;
+        gap: 12px;
+        align-items: center;
+        min-height: 60px;
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .row:last-child {
+        border-bottom: 0;
+      }
+
+      .file-main {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        gap: 10px;
+      }
+
+      .file-main.is-image {
+        cursor: zoom-in;
+      }
+
+      .thumb {
+        width: 42px;
+        height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--soft);
+        object-fit: cover;
+        flex: 0 0 auto;
+      }
+
+      .name {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 760;
+      }
+
+      .path {
+        display: block;
+        margin-top: 3px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .row-actions {
+        display: flex;
+        gap: 6px;
+        justify-content: flex-end;
+      }
+
+      .mini {
+        min-height: 30px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 0 9px;
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .empty {
+        padding: 28px;
+        color: var(--muted);
+      }
+
+      .viewer {
+        position: fixed;
+        inset: 0;
+        display: none;
+        place-items: center;
+        padding: 24px;
+        background: rgba(16, 24, 40, 0.72);
+        z-index: 20;
+      }
+
+      .viewer.open {
+        display: grid;
+      }
+
+      .viewer-card {
+        width: min(960px, 100%);
+        max-height: calc(100vh - 48px);
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        border-radius: 8px;
+        overflow: hidden;
+        background: #ffffff;
+      }
+
+      .viewer-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .viewer-top strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .viewer-body {
+        display: grid;
+        place-items: center;
+        background: #0f1720;
+        overflow: auto;
+      }
+
+      .viewer-body img {
+        max-width: 100%;
+        max-height: calc(100vh - 140px);
+      }
+
+      @media (max-width: 900px) {
+        .shell {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          position: static;
+          height: auto;
+          grid-template-columns: auto 1fr auto;
+          grid-template-rows: auto;
+          justify-items: start;
+        }
+
+        .top {
+          flex-direction: column;
+        }
+
+        .actions {
+          justify-content: flex-start;
+        }
+
+        .statbar {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .browser-head {
+          display: none;
+        }
+
+        .rows {
+          max-height: none;
+        }
+
+        .row {
+          grid-template-columns: 1fr;
+          gap: 8px;
+          align-items: start;
+        }
+
+        .row-actions {
+          justify-content: flex-start;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .main {
+          padding: 12px;
+        }
+
+        .toolbar {
+          grid-template-columns: 1fr;
+        }
+
+        .statbar {
+          grid-template-columns: 1fr;
+        }
+
+        .stat {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .stat:last-child {
+          border-bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar" aria-label="Project navigation">
+        <a class="mark" href="/" aria-label="Project Monarch home"></a>
+        <a class="side-link active" href="/api/image-library?view=html" title="Blob files">B</a>
+        <a class="side-link" href="/api/blob-storage-mcp" title="Blob MCP">M</a>
+      </aside>
+
+      <main class="main">
+        <header class="top">
+          <div>
+            <h1>Blob files</h1>
+            <p class="subtitle">
+              Browse generated assets, preview images, and download files without the extra storage panels.
+            </p>
+          </div>
+          <div class="actions">
+            <button class="button primary" id="downloadVisible">Download visible ZIP</button>
+            <button class="button" id="refresh">Refresh</button>
+            <a class="button" href="/api/blob-storage-mcp">Open Blob MCP</a>
+          </div>
+        </header>
+
+        <section class="toolbar" aria-label="Library controls">
+          <input class="search" id="search" type="search" placeholder="Search files or folders" />
+          <div class="sync"><span class="dot"></span><span id="syncText">Auto-sync every 5s</span></div>
+        </section>
+
+        <section class="statbar" aria-label="File summary">
+          <div class="stat"><strong id="totalFiles">...</strong><span>Total files</span></div>
+          <div class="stat"><strong id="usedSpace">...</strong><span>Used space</span></div>
+          <div class="stat"><strong id="spaceLeft">...</strong><span>Space left</span></div>
+          <div class="stat"><strong id="lastSync">...</strong><span>Last synced</span></div>
+        </section>
+
+        <section class="browser" aria-label="Blob file browser">
+          <div class="browser-head">
+            <span>File</span>
+            <span>Size</span>
+            <span>Uploaded</span>
+            <span></span>
+          </div>
+          <div class="rows" id="rows">
+            <div class="empty">Loading Blob files...</div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Image preview">
+      <div class="viewer-card">
+        <div class="viewer-top">
+          <strong id="viewerTitle">Image</strong>
+          <div class="row-actions">
+            <a class="mini" id="viewerDownload" href="#" download>Download</a>
+            <button class="mini" id="viewerClose">Close</button>
+          </div>
+        </div>
+        <div class="viewer-body"><img id="viewerImage" alt="" /></div>
+      </div>
+    </div>
+
+    <script>
+      const STORE_LIMIT_BYTES = 1024 * 1024 * 1024;
+      let allFiles = [];
+      let visibleFiles = [];
+      let syncTimer = null;
+
+      const els = {
+        rows: document.getElementById("rows"),
+        search: document.getElementById("search"),
+        totalFiles: document.getElementById("totalFiles"),
+        usedSpace: document.getElementById("usedSpace"),
+        spaceLeft: document.getElementById("spaceLeft"),
+        lastSync: document.getElementById("lastSync"),
+        syncText: document.getElementById("syncText"),
+        viewer: document.getElementById("viewer"),
+        viewerImage: document.getElementById("viewerImage"),
+        viewerTitle: document.getElementById("viewerTitle"),
+        viewerDownload: document.getElementById("viewerDownload")
+      };
+
+      function formatBytes(bytes) {
+        const value = Number(bytes || 0);
+        if (value < 1024) return `${value} B`;
+        const units = ["KB", "MB", "GB"];
+        let size = value / 1024;
+        let index = 0;
+        while (size >= 1024 && index < units.length - 1) {
+          size /= 1024;
+          index += 1;
+        }
+        return `${size >= 10 ? Math.round(size) : size.toFixed(1)} ${units[index]}`;
+      }
+
+      function shortDate(value) {
+        if (!value) return "-";
+        return new Intl.DateTimeFormat(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit"
+        }).format(new Date(value));
+      }
+
+      function fileName(pathname) {
+        return String(pathname || "").split("/").pop() || "file";
+      }
+
+      function folderName(pathname) {
+        const parts = String(pathname || "").split("/");
+        if (parts.length >= 4 && parts[0] === "monarch-images") return `${parts[1]}-${parts[2]}-${parts[3]}`;
+        return parts.length > 1 ? parts.slice(0, -1).join("/") : "root";
+      }
+
+      function isImage(file) {
+        return /\.(png|jpe?g|webp|gif)$/i.test(file.pathname || file.url || "");
+      }
+
+      function escapeHtml(value) {
+        return String(value || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      async function fetchFiles() {
+        const response = await fetch("/api/image-library?limit=100", { headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error("Could not load image library");
+        const data = await response.json();
+        return Array.isArray(data.items) ? data.items : [];
+      }
+
+      function applyFilter() {
+        const query = els.search.value.trim().toLowerCase();
+        visibleFiles = query
+          ? allFiles.filter((file) => `${file.pathname} ${folderName(file.pathname)}`.toLowerCase().includes(query))
+          : allFiles.slice();
+        render();
+      }
+
+      function renderStats() {
+        const totalBytes = allFiles.reduce((sum, file) => sum + Number(file.size || 0), 0);
+        els.totalFiles.textContent = String(allFiles.length);
+        els.usedSpace.textContent = formatBytes(totalBytes);
+        els.spaceLeft.textContent = formatBytes(Math.max(0, STORE_LIMIT_BYTES - totalBytes));
+        els.lastSync.textContent = new Intl.DateTimeFormat(undefined, {
+          hour: "numeric",
+          minute: "2-digit"
+        }).format(new Date());
+      }
+
+      function renderRows() {
+        if (!visibleFiles.length) {
+          els.rows.innerHTML = '<div class="empty">No matching files.</div>';
+          return;
+        }
+
+        els.rows.innerHTML = visibleFiles
+          .map((file, index) => {
+            const image = isImage(file);
+            const thumb = image
+              ? `<img class="thumb" src="${escapeHtml(file.url)}" alt="" loading="lazy" />`
+              : '<div class="thumb"></div>';
+            return `
+              <div class="row">
+                <div class="file-main${image ? " is-image" : ""}" ${image ? `data-view="${index}"` : ""}>
+                  ${thumb}
+                  <span style="min-width:0">
+                    <span class="name">${escapeHtml(fileName(file.pathname))}</span>
+                    <span class="path">${escapeHtml(file.pathname)}</span>
+                  </span>
+                </div>
+                <span class="muted">${formatBytes(file.size)}</span>
+                <span class="muted">${shortDate(file.uploaded_at)}</span>
+                <span class="row-actions">
+                  <a class="mini" href="${escapeHtml(file.download_url || file.url)}" download>Get</a>
+                </span>
+              </div>`;
+          })
+          .join("");
+      }
+
+      function render() {
+        renderStats();
+        renderRows();
+      }
+
+      function openViewer(file) {
+        els.viewerImage.src = file.url;
+        els.viewerImage.alt = fileName(file.pathname);
+        els.viewerTitle.textContent = fileName(file.pathname);
+        els.viewerDownload.href = file.download_url || file.url;
+        els.viewer.classList.add("open");
+      }
+
+      function closeViewer() {
+        els.viewer.classList.remove("open");
+        els.viewerImage.src = "";
+      }
+
+      async function downloadZip(files, name) {
+        if (!files.length) return;
+        if (!window.JSZip) {
+          alert("ZIP library is still loading. Try again in a moment.");
+          return;
+        }
+
+        const zip = new JSZip();
+        await Promise.all(
+          files.map(async (file) => {
+            const response = await fetch(file.url);
+            if (!response.ok) throw new Error(`Could not fetch ${file.pathname}`);
+            zip.file(fileName(file.pathname), await response.blob());
+          })
+        );
+
+        const blob = await zip.generateAsync({ type: "blob" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${name}.zip`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      async function refresh() {
+        try {
+          els.syncText.textContent = "Syncing...";
+          allFiles = (await fetchFiles()).sort((a, b) => new Date(b.uploaded_at || 0) - new Date(a.uploaded_at || 0));
+          applyFilter();
+          els.syncText.textContent = "Auto-sync every 5s";
+        } catch (error) {
+          els.syncText.textContent = "Sync failed";
+          els.rows.innerHTML = '<div class="empty">Could not load Blob files.</div>';
+        }
+      }
+
+      document.getElementById("refresh").addEventListener("click", refresh);
+      document.getElementById("downloadVisible").addEventListener("click", () => downloadZip(visibleFiles, "monarch-visible-files"));
+      document.getElementById("viewerClose").addEventListener("click", closeViewer);
+      els.viewer.addEventListener("click", (event) => {
+        if (event.target === els.viewer) closeViewer();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeViewer();
+      });
+      els.search.addEventListener("input", applyFilter);
+      els.rows.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-view]");
+        if (!button) return;
+        openViewer(visibleFiles[Number(button.dataset.view)]);
+      });
+      refresh();
+      syncTimer = window.setInterval(refresh, 5000);
+    </script>
+  </body>
+</html>
